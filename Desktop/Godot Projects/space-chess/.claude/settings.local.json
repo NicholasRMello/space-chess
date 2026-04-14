@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/nicho/.claude/**)",
+      "Read(//c/Users/nicho/AppData/Roaming/Claude/**)",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(json.dumps\\({k:v for k,v in d.items\\(\\) if 'mcp' in k.lower\\(\\) or 'server' in k.lower\\(\\)}, indent=2\\)\\)\")",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(list\\(d.keys\\(\\)\\)\\)\")",
+      "mcp__godot__get_project_info",
+      "mcp__godot__get_godot_version",
+      "Bash(where godot:*)",
+      "Read(//c/Users/nicho/AppData/Local/Programs/**)",
+      "mcp__godot__launch_editor",
+      "Bash(setx GODOT_PATH:*)",
+      "Bash(start:*)",
+      "Bash(python3 -c ':*)",
+      "mcp__godot__get_debug_output",
+      "Bash(python3:*)",
+      "Bash(timeout 4 sleep 4)",
+      "mcp__godot__stop_project",
+      "mcp__godot__run_project",
+      "Bash(timeout 5 sleep 5)"
+    ]
+  }
+}
