@@ -24,6 +24,8 @@ mouse_filter = 2
 
 [node name="FX" type="Node2D" parent="."]
 
+[node name="Markers" type="Node2D" parent="."]
+
 [node name="GalaxyController" type="Node" parent="."]
 script = ExtResource("2")
 

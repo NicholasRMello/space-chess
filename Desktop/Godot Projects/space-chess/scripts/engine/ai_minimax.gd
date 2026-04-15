@@ -6,13 +6,34 @@ class_name AIMinimax
 
 const C = preload("res://scripts/engine/constants.gd")
 
-# Profundidade por nível de dificuldade
+# Profundidade máxima por nível (usada no iterative deepening como teto)
 const DEPTH = {
 	"recruta":    2,
 	"soldado":    3,
-	"comandante": 5,
-	"almirante":  7,
+	"comandante": 4,
+	"almirante":  5,
 }
+
+# Orçamento de tempo por dificuldade (milissegundos)
+# A IA calcula o máximo possível dentro desse limite e retorna o melhor lance encontrado.
+const TIME_BUDGET_MS = {
+	"recruta":    200,
+	"soldado":    500,
+	"comandante": 1000,
+	"almirante":  2000,
+}
+
+# Taxa de erro intencional por dificuldade (0.0 = sempre joga o melhor lance)
+const MISTAKE_RATE = {
+	"recruta":    0.40,
+	"soldado":    0.20,
+	"comandante": 0.05,
+	"almirante":  0.0,
+}
+
+# Controle de tempo da busca atual (estático — só um thread de IA roda por vez)
+static var _deadline_ms: int = 0
+static var _time_up: bool = false
 
 # Piece-Square Tables (PST) — perspectiva das brancas (row 0 = a1)
 # Fonte: valores clássicos de Tomasz Michniewski, adaptados.
@@ -85,34 +106,61 @@ const PST_KING_MG: Array = [
 
 
 # Retorna o melhor lance para a cor que está jogando no estado atual.
+# Usa iterative deepening com time budget: aprofunda até o limite ou até o tempo acabar.
 # difficulty: "recruta", "soldado", "comandante" ou "almirante"
 static func get_best_move(state: BoardState, difficulty: String) -> Dictionary:
-	var depth = DEPTH.get(difficulty, 3)
-	var color = state.turn
-	var moves = MoveGenerator.get_legal_moves(state)
+	var max_depth = DEPTH.get(difficulty, 3)
+	var budget    = TIME_BUDGET_MS.get(difficulty, 500)
+	var color     = state.turn
+	var moves     = MoveGenerator.get_legal_moves(state)
 
 	if moves.is_empty():
 		return {}
 
-	# Ordena os lances para melhorar a poda alpha-beta
+	# Erro intencional: nas dificuldades baixas, joga um lance aleatório X% das vezes.
+	var mistake_chance = MISTAKE_RATE.get(difficulty, 0.0)
+	if mistake_chance > 0.0 and randf() < mistake_chance:
+		return moves[randi() % moves.size()]
+
 	moves = _order_moves(state, moves)
 
+	# Configura deadline global da busca
+	_deadline_ms = Time.get_ticks_msec() + budget
+	_time_up = false
+
 	var best_move = moves[0]
-	var best_score = -INF if color == C.WHITE else INF
 
-	for move in moves:
-		var copy = state.clone()
-		copy.apply_move(move)
-		var score = _minimax(copy, depth - 1, -INF, INF, color == C.BLACK)
+	# Iterative deepening: começa em depth 1 e aprofunda enquanto houver tempo
+	for d in range(1, max_depth + 1):
+		if _time_up:
+			break
 
-		if color == C.WHITE:
-			if score > best_score:
-				best_score = score
-				best_move = move
-		else:
-			if score < best_score:
-				best_score = score
-				best_move = move
+		var candidate = moves[0]
+		var candidate_score = -INF if color == C.WHITE else INF
+		var search_complete = true
+
+		for move in moves:
+			if _time_up:
+				search_complete = false
+				break
+
+			var copy = state.clone()
+			copy.skip_history = true
+			copy.apply_move(move)
+			var score = _minimax(copy, d - 1, -INF, INF, color == C.BLACK)
+
+			if color == C.WHITE:
+				if score > candidate_score:
+					candidate_score = score
+					candidate = move
+			else:
+				if score < candidate_score:
+					candidate_score = score
+					candidate = move
+
+		# Só atualiza o best_move se a busca nesse depth foi concluída
+		if search_complete:
+			best_move = candidate
 
 	return best_move
 
@@ -120,6 +168,12 @@ static func get_best_move(state: BoardState, difficulty: String) -> Dictionary:
 # Minimax com Alpha-Beta Pruning.
 # maximizing: true quando é a vez do jogador MAX (brancas).
 static func _minimax(state: BoardState, depth: int, alpha: float, beta: float, maximizing: bool) -> float:
+	# Verifica tempo a cada nó — retorna avaliação estática se o orçamento acabou
+	if not _time_up and Time.get_ticks_msec() >= _deadline_ms:
+		_time_up = true
+	if _time_up:
+		return _evaluate(state)
+
 	var result = MoveGenerator.get_game_result(state)
 	if result != "":
 		match result:
@@ -139,7 +193,7 @@ static func _minimax(state: BoardState, depth: int, alpha: float, beta: float, m
 	if maximizing:
 		var max_eval = -INF
 		for move in moves:
-			var copy = state.clone()
+			var copy = state.clone()  # skip_history propaga via clone()
 			copy.apply_move(move)
 			var eval = _minimax(copy, depth - 1, alpha, beta, false)
 			max_eval = max(max_eval, eval)
@@ -150,7 +204,7 @@ static func _minimax(state: BoardState, depth: int, alpha: float, beta: float, m
 	else:
 		var min_eval = INF
 		for move in moves:
-			var copy = state.clone()
+			var copy = state.clone()  # skip_history propaga via clone()
 			copy.apply_move(move)
 			var eval = _minimax(copy, depth - 1, alpha, beta, true)
 			min_eval = min(min_eval, eval)

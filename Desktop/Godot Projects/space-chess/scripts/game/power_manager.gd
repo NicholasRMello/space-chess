@@ -187,10 +187,18 @@ func use_quantum_shield(pos: Vector2i) -> void:
 
 
 # Verifica se uma peça do jogador tem escudo e o consome.
+# Checa tanto o escudo quântico (botão) quanto tags coletadas do tabuleiro.
 func consume_player_shield(pos: Vector2i) -> bool:
 	if player_shields.has(pos):
 		player_shields.erase(pos)
 		return true
+	if _state != null and _state.piece_tags.has(pos):
+		var tags = _state.piece_tags[pos]
+		if tags.has(TAG_SHIELD):
+			tags[TAG_SHIELD] -= 1
+			if tags[TAG_SHIELD] <= 0:
+				tags.erase(TAG_SHIELD)
+			return true
 	return false
 
 

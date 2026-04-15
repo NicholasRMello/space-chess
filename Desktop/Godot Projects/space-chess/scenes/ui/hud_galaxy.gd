@@ -70,7 +70,7 @@ func _ready() -> void:
 	pause_menu_btn.pressed.connect(_on_menu)
 	emp_indicator.visible = false
 	game_over_overlay.visible = false
-	_build_power_buttons()
+	powers_bar.visible = false   # Poderes vêm do tabuleiro — botões removidos
 	_style_pause_panel()
 
 
@@ -79,16 +79,17 @@ func link_controller(galaxy: GalaxyController) -> void:
 	galaxy.score_changed.connect(_on_score_changed)
 	galaxy.combo_changed.connect(_on_combo_changed)
 	galaxy.combo_decayed.connect(_on_combo_decayed)
-	galaxy.wave_started.connect(_on_wave_started)
-	galaxy.wave_cleared.connect(_on_wave_cleared)
+	galaxy.difficulty_changed.connect(_on_difficulty_changed)
+	galaxy.stage_changed.connect(_on_stage_changed)
 	galaxy.ai_thinking.connect(_on_ai_thinking)
-	galaxy.power_used.connect(_on_power_used)
 	galaxy.enemy_powers_disabled.connect(_on_emp_active)
 	galaxy.capture_earned.connect(_spawn_combo_text)
+	galaxy.rescue_spawned.connect(_on_rescue_spawned)
+	galaxy.powerup_spawned.connect(_on_powerup_spawned)
 
 	_refresh_score(0)
 	_refresh_combo(0)
-	_on_wave_started(1)
+	_on_difficulty_changed(0)
 
 
 func _build_power_buttons() -> void:
@@ -126,33 +127,70 @@ func _on_combo_decayed() -> void:
 	tween.tween_property(combo_label, "modulate", Color(1, 1, 1), 0.3)
 
 
-func _on_wave_started(wave: int) -> void:
-	wave_label.text = "ONDA  %d" % wave
-	var tween = create_tween()
-	tween.tween_property(wave_label, "scale", Vector2(1.4, 1.4), 0.15).set_ease(Tween.EASE_OUT)
-	tween.tween_property(wave_label, "scale", Vector2(1.0, 1.0), 0.2)
+const DIFFICULTY_LABELS = ["RECRUTA", "SOLDADO", "COMANDANTE", "ALMIRANTE"]
+const DIFFICULTY_COLORS = [
+	Color(0.4, 1.0, 0.4),   # verde    — recruta
+	Color(1.0, 1.0, 0.0),   # amarelo  — soldado
+	Color(1.0, 0.6, 0.0),   # laranja  — comandante
+	Color(1.0, 0.2, 0.2),   # vermelho — almirante
+]
+const STAGE_ROMAN = ["I", "II", "III"]
+
+var _current_level: int = 0
+
+func _on_difficulty_changed(level: int) -> void:
+	_current_level = level
+	_refresh_difficulty_label(level, 0)
+	# Flash de aviso ao subir de nível
+	if level > 0:
+		var flash = ColorRect.new()
+		flash.color = DIFFICULTY_COLORS[level]
+		flash.color.a = 0.25
+		flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(flash)
+		var ftween = create_tween()
+		ftween.tween_property(flash, "modulate:a", 0.0, 1.0)
+		ftween.tween_callback(flash.queue_free)
 
 
-func _on_wave_cleared() -> void:
-	var flash = ColorRect.new()
-	flash.color = Color(0.0, 0.898, 1.0, 0.25)
-	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(flash)
+func _on_stage_changed(stage_in_level: int) -> void:
+	_refresh_difficulty_label(_current_level, stage_in_level)
+
+
+func _refresh_difficulty_label(level: int, stage_in_level: int) -> void:
+	var label = DIFFICULTY_LABELS[level]
+	if level < 3:
+		label += "  " + STAGE_ROMAN[stage_in_level]
+	else:
+		label += "  ∞"
+	wave_label.text = label
+	wave_label.add_theme_color_override("font_color", DIFFICULTY_COLORS[level])
 	var tween = create_tween()
-	tween.tween_property(flash, "modulate:a", 0.0, 0.6)
-	tween.tween_callback(flash.queue_free)
+	tween.tween_property(wave_label, "scale", Vector2(1.3, 1.3), 0.12).set_ease(Tween.EASE_OUT)
+	tween.tween_property(wave_label, "scale", Vector2(1.0, 1.0), 0.15)
+
+
+func _on_rescue_spawned(_pos: Vector2i, _piece_type: int) -> void:
+	# Indicação visual rápida no HUD (pisca o score em verde)
+	var tween = create_tween()
+	tween.tween_property(score_label, "modulate", Color(0.0, 1.0, 0.4), 0.1)
+	tween.tween_property(score_label, "modulate", Color(1.0, 1.0, 1.0), 0.4)
+
+
+func _on_powerup_spawned(_pos: Vector2i, _power_name: String) -> void:
+	# Indicação visual rápida no HUD (pisca o score em ciano)
+	var tween = create_tween()
+	tween.tween_property(score_label, "modulate", Color(0.0, 0.898, 1.0), 0.1)
+	tween.tween_property(score_label, "modulate", Color(1.0, 1.0, 1.0), 0.4)
 
 
 func _on_ai_thinking(is_thinking: bool) -> void:
 	thinking_label.visible = is_thinking
 
 
-func _on_power_used(power_name: String) -> void:
-	if _power_buttons.has(power_name):
-		var btn: Button = _power_buttons[power_name]
-		var tween = create_tween()
-		tween.tween_property(btn, "scale", Vector2(1.15, 1.15), 0.08)
-		tween.tween_property(btn, "scale", Vector2(1.0, 1.0), 0.12)
+func _on_power_used(_power_name: String) -> void:
+	pass  # Poderes agora vêm do tabuleiro — botões desabilitados no modo Galáxia
 
 
 func _on_emp_active(turns_remaining: int) -> void:
@@ -235,7 +273,7 @@ func show_game_over_galaxy(result: String, score: int, wave: int, duration: int 
 		Color(1.0, 0.35, 0.35) if is_loss else Color(0.4, 1.0, 0.5))
 
 	final_score_label.text  = "%d pts" % score
-	final_wave_label.text   = "Onda %d" % wave
+	final_wave_label.text   = "%d turnos" % wave
 
 	if duration > 0:
 		dur_label.text = "%dm%02ds" % [duration / 60, duration % 60]

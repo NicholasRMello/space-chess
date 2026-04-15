@@ -33,6 +33,10 @@ var history: Array = []
 # Ex: { "shield": 1, "ghost": true, "regen": 2, "overload": true }
 var piece_tags: Dictionary = {}
 
+# Quando true, apply_move não salva histórico (usado em clones de busca do Minimax).
+# Elimina o custo de to_fen() e cópia de array em cada nó da árvore de busca.
+var skip_history: bool = false
+
 
 func _init() -> void:
 	_setup_initial_position()
@@ -82,7 +86,10 @@ func clone() -> BoardState:
 	copy.en_passant_target = en_passant_target
 	copy.halfmove_clock = halfmove_clock
 	copy.fullmove_number = fullmove_number
-	copy.history = history.duplicate(true)
+	copy.skip_history = skip_history
+	# Clones de busca não carregam histórico — evita custo de cópia e to_fen() em cada nó
+	if not skip_history:
+		copy.history = history.duplicate(true)
 	# Copia profunda das tags
 	for key in piece_tags:
 		copy.piece_tags[key] = piece_tags[key].duplicate()
@@ -100,8 +107,9 @@ func apply_move(move: Dictionary) -> bool:
 	var color: int = C.WHITE if piece > 0 else C.BLACK
 	var captured: int = board[to.x][to.y]
 
-	# Salva histórico antes de modificar
-	history.append({"fen": to_fen()})
+	# Salva histórico antes de modificar (pulado em clones de busca do Minimax)
+	if not skip_history:
+		history.append({"fen": to_fen()})
 
 	# Movimento de en passant
 	if piece_type == C.PAWN and en_passant_target != null and to == en_passant_target:
