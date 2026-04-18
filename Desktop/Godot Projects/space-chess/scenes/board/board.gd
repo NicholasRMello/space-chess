@@ -7,11 +7,12 @@ extends Node2D
 const SQUARE_SIZE = 80
 const C = preload("res://scripts/engine/constants.gd")
 
-const SquareScene      = preload("res://scenes/board/square.tscn")
-const PieceScene       = preload("res://scenes/board/piece.tscn")
-const ExplosionScene   = preload("res://scenes/fx/capture_explosion.tscn")
-const ComboTextScene   = preload("res://scenes/fx/combo_text.tscn")
-const BackgroundScript = preload("res://scenes/fx/background.gd")
+const SquareScene       = preload("res://scenes/board/square.tscn")
+const PieceScene        = preload("res://scenes/board/piece.tscn")
+const ExplosionScene    = preload("res://scenes/fx/capture_explosion.tscn")
+const ComboTextScene    = preload("res://scenes/fx/combo_text.tscn")
+const BackgroundScript  = preload("res://scenes/fx/background.gd")
+const PromotionDialogScript = preload("res://scenes/ui/promotion_dialog.gd")
 
 @onready var squares_node: Node2D = $Squares
 @onready var pieces_node:  Node2D = $Pieces
@@ -27,6 +28,8 @@ var _selected_row: int = -1
 var _selected_col: int = -1
 var _highlighted: Array = []      # Array de Vector2i com casas em destaque
 var _piece_nodes: Dictionary = {} # Vector2i → Piece node
+var _tooltip: Label = null
+var _promotion_dialog: CanvasLayer = null
 
 
 func _ready() -> void:
@@ -34,6 +37,8 @@ func _ready() -> void:
 	$NebulaBackground.visible = false
 	_setup_background()
 	_build_board()
+	_create_tooltip()
+	_create_promotion_dialog()
 	controller.move_made.connect(_on_move_made)
 	controller.game_over.connect(_on_game_over)
 	controller.ai_thinking.connect(_on_ai_thinking)
@@ -74,6 +79,8 @@ func _build_board() -> void:
 			squares_node.add_child(sq)
 			sq.setup(r, c)
 			sq.clicked.connect(_on_square_clicked)
+			sq.long_pressed.connect(_on_square_long_pressed)
+			sq.long_press_released.connect(_on_square_long_press_released)
 
 
 # Sincroniza os nós de peça com o estado atual do engine.
@@ -175,16 +182,17 @@ func _execute_move(from: Vector2i, to: Vector2i) -> void:
 	var promotion = C.QUEEN
 	var piece_at_from = controller.state.board[from.x][from.y]
 	if abs(piece_at_from) == C.PAWN:
-		var promo_row = C.WHITE_PROMOTION_ROW if controller.player_color == C.WHITE else C.BLACK_PROMOTION_ROW
+		var piece_color = C.WHITE if piece_at_from > 0 else C.BLACK
+		var promo_row = C.WHITE_PROMOTION_ROW if piece_color == C.WHITE else C.BLACK_PROMOTION_ROW
 		if to.x == promo_row:
-			promotion = _ask_promotion()
+			promotion = await _promotion_dialog.ask()
 
 	controller.player_move(from, to, promotion)
 
 
-# Por ora retorna Rainha; Sprint 3 placeholder — diálogo visual na Sprint 5.
-func _ask_promotion() -> int:
-	return C.QUEEN
+func _create_promotion_dialog() -> void:
+	_promotion_dialog = PromotionDialogScript.new()
+	add_child(_promotion_dialog)
 
 
 # Chamado pelo GameController após qualquer lance (jogador ou IA).
@@ -315,6 +323,44 @@ func _on_game_over(result: String) -> void:
 
 func _on_ai_thinking(is_thinking: bool) -> void:
 	hud.set_thinking_indicator(is_thinking)
+
+
+func _create_tooltip() -> void:
+	_tooltip = Label.new()
+	_tooltip.add_theme_color_override("font_color", Color("#00E5FF"))
+	_tooltip.add_theme_color_override("font_outline_color", Color("#0A0F2C"))
+	_tooltip.add_theme_constant_override("outline_size", 6)
+	_tooltip.add_theme_font_size_override("font_size", 22)
+	_tooltip.visible = false
+	_tooltip.z_index = 100
+	add_child(_tooltip)
+
+
+func _on_square_long_pressed(row: int, col: int) -> void:
+	if controller.state == null:
+		return
+	var piece: int = controller.state.board[row][col]
+	if piece == C.EMPTY:
+		return
+	_show_piece_tooltip(row, col, C.get_piece_name(piece))
+
+
+func _on_square_long_press_released(_row: int, _col: int) -> void:
+	if _tooltip:
+		_tooltip.visible = false
+
+
+func _show_piece_tooltip(row: int, col: int, piece_name: String) -> void:
+	if piece_name == "":
+		return
+	_tooltip.text = piece_name
+	_tooltip.reset_size()
+	var world := pieces_node.position + _board_to_world(Vector2i(row, col))
+	_tooltip.position = Vector2(
+		world.x - _tooltip.size.x / 2.0,
+		world.y - SQUARE_SIZE / 2.0 - _tooltip.size.y - 8
+	)
+	_tooltip.visible = true
 
 
 func _is_highlighted(pos: Vector2i) -> bool:

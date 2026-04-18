@@ -31,7 +31,7 @@ offset_left = 20.0
 offset_top = 20.0
 offset_right = 300.0
 offset_bottom = 50.0
-text = "IA pensando..."
+text = "HUD_THINKING"
 visible = false
 
 [node name="GameOverOverlay" type="Control" parent="."]
@@ -118,12 +118,12 @@ layout_mode = 2
 
 [node name="NewGameButton" type="Button" parent="GameOverOverlay/GameOverPanel/VBox"]
 layout_mode = 2
-text = "Nova Partida"
+text = "HUD_NEW_GAME"
 custom_minimum_size = Vector2(228, 48)
 
 [node name="MenuButton" type="Button" parent="GameOverOverlay/GameOverPanel/VBox"]
 layout_mode = 2
-text = "Menu Principal"
+text = "HUD_MENU"
 custom_minimum_size = Vector2(228, 48)
 
 [node name="PauseButton" type="Button" parent="."]
@@ -178,17 +178,17 @@ theme_override_constants/separation = 12
 
 [node name="PauseTitleLabel" type="Label" parent="PauseOverlay/PausePanel/VBoxPause"]
 layout_mode = 2
-text = "Pausado"
+text = "HUD_PAUSED"
 horizontal_alignment = 1
 
 [node name="ResumeButton" type="Button" parent="PauseOverlay/PausePanel/VBoxPause"]
 layout_mode = 2
-text = "Continuar"
+text = "HUD_RESUME"
 
 [node name="RestartButton" type="Button" parent="PauseOverlay/PausePanel/VBoxPause"]
 layout_mode = 2
-text = "Reiniciar Partida"
+text = "HUD_RESTART"
 
 [node name="PauseMenuButton" type="Button" parent="PauseOverlay/PausePanel/VBoxPause"]
 layout_mode = 2
-text = "Menu Principal"
+text = "HUD_MENU"

@@ -4,9 +4,6 @@
 extends Control
 
 const DIFFICULTIES  = ["recruta", "soldado", "comandante", "almirante"]
-const DIFF_LABELS   = ["Recruta", "Soldado", "Comandante", "Almirante"]
-const LANGUAGES     = ["PT-BR", "English", "中文", "Русский", "Español", "Deutsch"]
-const LANG_CODES    = ["pt-br", "en",      "zh",  "ru",      "es",      "de"]
 
 const BackgroundScript = preload("res://scenes/fx/background.gd")
 
@@ -37,6 +34,7 @@ const LETTER_GAP   = 6
 @onready var two_player_btn:  Button        = $VBox/TwoPlayerButton
 @onready var history_btn:     Button        = $VBox/HistoryButton
 @onready var settings_btn:    Button        = $VBox/SettingsButton
+@onready var credits_btn:     Button        = $VBox/CreditsButton
 @onready var history_panel:   PanelContainer = $HistoryPanel
 @onready var history_list:    VBoxContainer  = $HistoryPanel/VBox/Scroll/List
 @onready var history_stats:   Label          = $HistoryPanel/VBox/StatsLabel
@@ -49,6 +47,9 @@ const LETTER_GAP   = 6
 @onready var music_toggle:    CheckButton   = $SettingsPanel/VBox/MusicRow/MusicToggle
 @onready var lang_option:     OptionButton  = $SettingsPanel/VBox/LangOption
 @onready var close_cfg_btn:   Button        = $SettingsPanel/VBox/CloseSettings
+@onready var credits_panel:   PanelContainer = $CreditsPanel
+@onready var credits_list:    VBoxContainer  = $CreditsPanel/VBox/Scroll/List
+@onready var close_credits_btn: Button       = $CreditsPanel/VBox/CloseCredits
 @onready var diff_panel:      PanelContainer = $DifficultyPanel
 @onready var play_btn:        Button        = $DifficultyPanel/VBox/PlayButton
 @onready var back_diff_btn:   Button        = $DifficultyPanel/VBox/BackDiffButton
@@ -110,12 +111,14 @@ func _setup_difficulty_panel() -> void:
 
 
 func _setup_buttons() -> void:
-	resume_btn.visible    = _save_manager.has_saved_game()
-	history_panel.visible = false
+	resume_btn.visible     = _save_manager.has_saved_game()
+	history_panel.visible  = false
 	settings_panel.visible = false
+	credits_panel.visible  = false
 
 	var main_btns = [classic_btn, resume_btn, galaxy_btn, two_player_btn,
-					 history_btn, settings_btn, close_hist_btn, close_cfg_btn]
+					 history_btn, settings_btn, credits_btn,
+					 close_hist_btn, close_cfg_btn, close_credits_btn]
 	for btn in main_btns:
 		_apply_button_style(btn)
 		btn.pressed.connect(func(): AudioManager.play_sfx("button"))
@@ -128,6 +131,8 @@ func _setup_buttons() -> void:
 	settings_btn.pressed.connect(_on_settings)
 	close_hist_btn.pressed.connect(func(): history_panel.visible = false)
 	close_cfg_btn.pressed.connect(func(): settings_panel.visible = false)
+	credits_btn.pressed.connect(_on_credits)
+	close_credits_btn.pressed.connect(func(): credits_panel.visible = false)
 
 	# Filtros do histórico
 	var filter_group := ButtonGroup.new()
@@ -144,15 +149,11 @@ func _setup_settings_panel() -> void:
 	music_toggle.button_pressed = GameSettings.music_enabled
 	music_toggle.toggled.connect(_on_music_toggled)
 
-	# Idiomas — PT-BR habilitado, os demais desabilitados até implementação
-	for i in range(LANGUAGES.size()):
-		lang_option.add_item(LANGUAGES[i])
-	# Seleciona o idioma salvo
-	var saved_idx = LANG_CODES.find(GameSettings.language)
+	# Idiomas — todos habilitados
+	for label in TranslationData.LOCALE_LABELS:
+		lang_option.add_item(label)
+	var saved_idx: int = TranslationData.LOCALES.find(GameSettings.language)
 	lang_option.selected = max(saved_idx, 0)
-	# Desabilita todos exceto PT-BR por enquanto
-	for i in range(1, LANGUAGES.size()):
-		lang_option.set_item_disabled(i, true)
 	lang_option.item_selected.connect(_on_language_selected)
 
 
@@ -177,7 +178,7 @@ func _setup_card() -> void:
 	card.offset_left   = -185.0
 	card.offset_right  =  185.0
 	card.offset_top    = -131.0
-	card.offset_bottom =  298.0
+	card.offset_bottom =  366.0
 	add_child(card)
 	move_child(card, 0)
 	_card_ref = card
@@ -257,19 +258,24 @@ func _play_intro() -> void:
 	az.set_deferred("position", Vector2(vp.x * 0.5 - az_w * 0.5, vp.y * 0.5 - az_h * 0.5))
 
 	# ── Letras SPACE CHESS splash ────────────────────────────────────────────
-	const S_SIZE := 96.0
-	const S_GAP  := 12.0
-	var sw  := 5.0 * S_SIZE + 4.0 * S_GAP   # 528
-	var sh  := 2.0 * S_SIZE + S_GAP          # 204
-	var piv := Vector2(sw * 0.5, sh * 0.5)
+	# Geometria IDÊNTICA a _title_ref para que o swap final seja invisível.
+	# Aparência "splash maior" vem do scale inicial, não de tamanhos diferentes.
+	const SPLASH_SCALE := 1.40
+	var s_letter := LETTER_SIZE          # 72
+	var s_h_gap  := LETTER_GAP           # 6 — HBox letras
+	var s_v_gap  := 8                    # VBox linhas — bate com _setup_title
+	var sw       := 5.0 * s_letter + 4.0 * s_h_gap   # 384
+	var sh       := 2.0 * s_letter + s_v_gap         # 152
+	var piv      := Vector2(sw * 0.5, sh * 0.5)
 
 	var sv := VBoxContainer.new()
-	sv.add_theme_constant_override("separation", int(S_GAP))
+	sv.add_theme_constant_override("separation", s_v_gap)
 	sv.alignment           = BoxContainer.ALIGNMENT_CENTER
 	sv.mouse_filter        = Control.MOUSE_FILTER_IGNORE
 	sv.custom_minimum_size = Vector2(sw, sh)
 	sv.position            = Vector2(vp.x * 0.5 - piv.x, vp.y * 0.5 - piv.y)
 	sv.pivot_offset        = piv
+	sv.scale               = Vector2(SPLASH_SCALE, SPLASH_SCALE)
 	sv.modulate.a          = 0.0
 	canvas.add_child(sv)
 
@@ -281,21 +287,21 @@ func _play_intro() -> void:
 		var hb := HBoxContainer.new()
 		hb.alignment    = BoxContainer.ALIGNMENT_CENTER
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hb.add_theme_constant_override("separation", int(S_GAP))
+		hb.add_theme_constant_override("separation", s_h_gap)
 		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sv.add_child(hb)
 		for tex in row:
 			var tr := TextureRect.new()
 			tr.texture             = tex
-			tr.custom_minimum_size = Vector2(S_SIZE, S_SIZE)
+			tr.custom_minimum_size = Vector2(s_letter, s_letter)
 			tr.stretch_mode        = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.expand_mode         = TextureRect.EXPAND_IGNORE_SIZE
 			tr.mouse_filter        = Control.MOUSE_FILTER_IGNORE
 			hb.add_child(tr)
 
-	# Posição-alvo: centro visual em vp.y/2 - 222 (posição do título no menu)
-	var target_pos   := Vector2(sv.position.x, vp.y * 0.5 - 222.0 - piv.y)
-	var target_scale := Vector2(LETTER_SIZE / S_SIZE, LETTER_SIZE / S_SIZE)  # 0.75
+	# Alvo: scale 1.0 e posição idêntica a _title_ref (offset_top=-298, centrado em x)
+	var target_pos   := Vector2(vp.x * 0.5 - piv.x, vp.y * 0.5 - 222.0 - piv.y)
+	var target_scale := Vector2.ONE
 
 	# ── Sequência — tudo TRANS_SINE para máxima suavidade ────────────────────
 	var tw := create_tween()
@@ -359,7 +365,7 @@ func _apply_card_style(panel: PanelContainer) -> void:
 
 func _style_panels() -> void:
 	# Card X3 como fundo de todos os painéis
-	for panel in [history_panel, settings_panel, diff_panel]:
+	for panel in [history_panel, settings_panel, diff_panel, credits_panel]:
 		_apply_card_style(panel)
 
 	# Botões de filtro do histórico (toggle, menores)
@@ -449,15 +455,70 @@ func _on_settings() -> void:
 	settings_panel.visible = true
 
 
+# ── Créditos ──────────────────────────────────────────────────────────────────
+
+const CREDITS = [
+	["Soundtrack",            "Leohpaz",              "itch.io"],
+	["Backgrounds",           "screamingbrainstudios", "itch.io"],
+	["UI SFX",                "oinky55",              "itch.io"],
+	["Hologram UI & Icons",   "wenrexa",              "itch.io"],
+	["Title Starglow",        "creativk",             "itch.io"],
+	["All Pieces",            "cuxrie",               "itch.io"],
+	["Font",                  "helianthus-games",     "itch.io"],
+	["Black Team ExoPlanet",  "deep-fold",            "itch.io"],
+	["White Team ExoPlanet",  "foozlecc",             "itch.io"],
+]
+
+
+func _on_credits() -> void:
+	_populate_credits()
+	credits_panel.visible = true
+
+
+func _populate_credits() -> void:
+	for child in credits_list.get_children():
+		child.queue_free()
+
+	for entry in CREDITS:
+		var category: String = entry[0]
+		var author:   String = entry[1]
+		var source:   String = entry[2]
+
+		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", 0)
+		credits_list.add_child(row)
+
+		var cat_lbl := Label.new()
+		cat_lbl.text = category
+		cat_lbl.add_theme_font_size_override("font_size", 14)
+		cat_lbl.add_theme_color_override("font_color", Color(0.0, 0.898, 1.0))
+		row.add_child(cat_lbl)
+
+		var auth_lbl := Label.new()
+		auth_lbl.text = "    %s — %s" % [author, source]
+		auth_lbl.add_theme_font_size_override("font_size", 12)
+		auth_lbl.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
+		row.add_child(auth_lbl)
+
+
 # ── Configurações ─────────────────────────────────────────────────────────────
 
 func _on_music_toggled(enabled: bool) -> void:
 	AudioManager.set_music_enabled(enabled)
 
 
+func _translated_difficulty(diff: String) -> String:
+	match diff:
+		"recruta":    return tr("DIFF_RECRUIT")
+		"soldado":    return tr("DIFF_SOLDIER")
+		"comandante": return tr("DIFF_COMMANDER")
+		"almirante":  return tr("DIFF_ADMIRAL")
+	return diff.capitalize()
+
+
 func _on_language_selected(idx: int) -> void:
-	GameSettings.language = LANG_CODES[idx]
-	GameSettings.save_settings()
+	GameSettings.set_language(TranslationData.LOCALES[idx])
+	get_tree().reload_current_scene()
 
 
 # ── Histórico de partidas ─────────────────────────────────────────────────────
@@ -478,7 +539,7 @@ func _populate_history() -> void:
 
 	if entries.is_empty():
 		var lbl := Label.new()
-		lbl.text = "Nenhuma partida registrada ainda."
+		lbl.text = tr("HISTORY_EMPTY")
 		lbl.add_theme_font_size_override("font_size", 13)
 		history_list.add_child(lbl)
 		return
@@ -517,13 +578,13 @@ func _build_stats_text(entries: Array) -> String:
 	var avg_dur_s: int   = (total_dur / total % 60) if total > 0 else 0
 
 	var parts := []
-	parts.append("%d partidas" % total)
+	parts.append(tr("HISTORY_MATCHES") % total)
 	if wins > 0 or losses > 0 or draws > 0:
-		parts.append("%dV / %dD / %dE" % [wins, losses, draws])
+		parts.append(tr("HISTORY_WLD") % [wins, losses, draws])
 	if avg_moves > 0:
-		parts.append("Med. %d lances  %dm%02ds" % [avg_moves, avg_dur_m, avg_dur_s])
+		parts.append(tr("HISTORY_AVG") % [avg_moves, avg_dur_m, avg_dur_s])
 	if best_score > 0:
-		parts.append("Melhor: %d pts" % best_score)
+		parts.append(tr("HISTORY_BEST") % best_score)
 	return "  |  ".join(parts)
 
 
@@ -548,18 +609,18 @@ func _make_entry_label(e: Dictionary) -> Label:
 
 	var mode_label := ""
 	match mode:
-		"classic": mode_label = "Classico"
-		"galaxy":  mode_label = "Galaxia"
-		"2player": mode_label = "2P"
+		"classic": mode_label = tr("FILTER_CLASSIC")
+		"galaxy":  mode_label = tr("FILTER_GALAXY")
+		"2player": mode_label = tr("FILTER_2P")
 
 	var dur_str := "%dm%02ds" % [dur / 60, dur % 60]
 	var line := "%s %s" % [result_icon, mode_label]
 	if diff != "":
-		line += " (%s)" % diff.capitalize()
+		line += " (%s)" % _translated_difficulty(diff)
 	if mode == "galaxy":
-		line += "  %d pts  Onda %d  %s" % [score, wave, dur_str]
+		line += "  " + (tr("HISTORY_GALAXY_FMT") % [score, wave, dur_str])
 	elif moves > 0:
-		line += "  %d lances  %s" % [moves, dur_str]
+		line += "  " + (tr("HISTORY_MOVES_FMT") % [moves, dur_str])
 	if date != "":
 		line += "  %s" % date
 

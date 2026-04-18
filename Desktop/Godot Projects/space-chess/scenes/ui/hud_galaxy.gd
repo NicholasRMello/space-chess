@@ -127,7 +127,7 @@ func _on_combo_decayed() -> void:
 	tween.tween_property(combo_label, "modulate", Color(1, 1, 1), 0.3)
 
 
-const DIFFICULTY_LABELS = ["RECRUTA", "SOLDADO", "COMANDANTE", "ALMIRANTE"]
+const DIFFICULTY_KEYS = ["DIFF_RECRUIT", "DIFF_SOLDIER", "DIFF_COMMANDER", "DIFF_ADMIRAL"]
 const DIFFICULTY_COLORS = [
 	Color(0.4, 1.0, 0.4),   # verde    — recruta
 	Color(1.0, 1.0, 0.0),   # amarelo  — soldado
@@ -159,7 +159,7 @@ func _on_stage_changed(stage_in_level: int) -> void:
 
 
 func _refresh_difficulty_label(level: int, stage_in_level: int) -> void:
-	var label = DIFFICULTY_LABELS[level]
+	var label: String = tr(DIFFICULTY_KEYS[level]).to_upper()
 	if level < 3:
 		label += "  " + STAGE_ROMAN[stage_in_level]
 	else:
@@ -196,7 +196,7 @@ func _on_power_used(_power_name: String) -> void:
 func _on_emp_active(turns_remaining: int) -> void:
 	emp_indicator.visible = turns_remaining > 0
 	if turns_remaining > 0:
-		emp_indicator.text = "EMP ATIVO (%d turno)" % turns_remaining
+		emp_indicator.text = tr("GALAXY_EMP_FMT") % turns_remaining
 
 
 func _spawn_combo_text(pos: Vector2i, points: int) -> void:
@@ -225,7 +225,7 @@ func _on_power_pressed(power_name: String) -> void:
 		return
 	if power_name == "quantum_shield":
 		_selecting_shield = true
-		thinking_label.text = "Selecione uma peça para proteger..."
+		thinking_label.text = tr("GALAXY_SELECT_SHIELD")
 		thinking_label.visible = true
 		return
 	_galaxy.use_power(power_name)
@@ -268,12 +268,12 @@ func show_game_over_galaxy(result: String, score: int, wave: int, duration: int 
 		icon_label.visible = false
 
 	# ── Textos ────────────────────────────────────────────────────────────
-	result_label.text = ("DERROTA" if is_loss else "VITÓRIA!")
+	result_label.text = tr("HUD_DEFEAT") if is_loss else tr("HUD_VICTORY")
 	result_label.add_theme_color_override("font_color",
 		Color(1.0, 0.35, 0.35) if is_loss else Color(0.4, 1.0, 0.5))
 
-	final_score_label.text  = "%d pts" % score
-	final_wave_label.text   = "%d turnos" % wave
+	final_score_label.text  = tr("GALAXY_PTS_FMT") % score
+	final_wave_label.text   = tr("GALAXY_TURNS_FMT") % wave
 
 	if duration > 0:
 		dur_label.text = "%dm%02ds" % [duration / 60, duration % 60]
@@ -331,7 +331,7 @@ func _on_menu() -> void:
 # ── Helpers ───────────────────────────────────────────────────────────────
 
 func _refresh_score(score: int) -> void:
-	score_label.text = "SCORE  %d" % score
+	score_label.text = tr("GALAXY_SCORE_FMT") % score
 
 
 func _refresh_combo(combo: int) -> void:
@@ -339,7 +339,7 @@ func _refresh_combo(combo: int) -> void:
 		combo_label.text = ""
 		combo_bar.value = 0
 	else:
-		combo_label.text = "x%.1f COMBO" % _galaxy.score_manager.get_combo_multiplier()
+		combo_label.text = tr("GALAXY_COMBO_FMT") % _galaxy.score_manager.get_combo_multiplier()
 		combo_bar.value = minf(float(combo) / MAX_COMBO_DISPLAY, 1.0) * 100.0
 
 	# Cor da barra muda com o combo
@@ -350,7 +350,7 @@ func set_thinking_indicator(is_thinking: bool) -> void:
 	if not _selecting_shield:
 		thinking_label.visible = is_thinking
 		if is_thinking:
-			thinking_label.text = "IA pensando..."
+			thinking_label.text = tr("HUD_THINKING")
 
 
 # ── Pause panel ──────────────────────────────────────────────────────────────

@@ -21,13 +21,11 @@ theme_override_constants/separation = 20
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
 theme_override_font_sizes/font_size = 20
-text = "SCORE  0"
 
 [node name="WaveLabel" type="Label" parent="TopBar" unique_id=810365129]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.843137, 0, 1)
 theme_override_font_sizes/font_size = 20
-text = "ONDA  1"
 
 [node name="ComboLabel" type="Label" parent="TopBar" unique_id=929108952]
 layout_mode = 2
@@ -46,7 +44,7 @@ offset_left = 20.0
 offset_top = 70.0
 offset_right = 400.0
 offset_bottom = 100.0
-text = "IA pensando..."
+text = "HUD_THINKING"
 
 [node name="EMPIndicator" type="Label" parent="." unique_id=369650331]
 visible = false
@@ -56,7 +54,6 @@ offset_top = 105.0
 offset_right = 400.0
 offset_bottom = 130.0
 theme_override_colors/font_color = Color(1, 0.6, 0, 1)
-text = "EMP ATIVO"
 
 [node name="PowersBar" type="HBoxContainer" parent="." unique_id=1749271229]
 layout_mode = 1
@@ -145,14 +142,12 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.843137, 0, 1)
 theme_override_font_sizes/font_size = 28
-text = "0 pts"
 horizontal_alignment = 1
 
 [node name="WaveLabel" type="Label" parent="GameOverOverlay/GameOverPanel/VBox" unique_id=296673192]
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
 theme_override_font_sizes/font_size = 15
-text = "Onda 1"
 horizontal_alignment = 1
 
 [node name="DurLabel" type="Label" parent="GameOverOverlay/GameOverPanel/VBox" unique_id=1899162139]
@@ -167,12 +162,12 @@ layout_mode = 2
 [node name="RetryButton" type="Button" parent="GameOverOverlay/GameOverPanel/VBox" unique_id=1262110320]
 custom_minimum_size = Vector2(228, 48)
 layout_mode = 2
-text = "Tentar Novamente"
+text = "GALAXY_RETRY"
 
 [node name="MenuButton" type="Button" parent="GameOverOverlay/GameOverPanel/VBox" unique_id=1058412943]
 custom_minimum_size = Vector2(228, 48)
 layout_mode = 2
-text = "Menu Principal"
+text = "HUD_MENU"
 
 [node name="PauseButton" type="Button" parent="." unique_id=224988676]
 layout_mode = 1
@@ -224,17 +219,17 @@ theme_override_constants/separation = 12
 
 [node name="PauseTitleLabel" type="Label" parent="PauseOverlay/PausePanel/VBoxPause" unique_id=1120249416]
 layout_mode = 2
-text = "Pausado"
+text = "HUD_PAUSED"
 horizontal_alignment = 1
 
 [node name="ResumeButton" type="Button" parent="PauseOverlay/PausePanel/VBoxPause" unique_id=230565242]
 layout_mode = 2
-text = "Continuar"
+text = "HUD_RESUME"
 
 [node name="RestartButton" type="Button" parent="PauseOverlay/PausePanel/VBoxPause" unique_id=1838289393]
 layout_mode = 2
-text = "Reiniciar Partida"
+text = "HUD_RESTART"
 
 [node name="PauseMenuButton" type="Button" parent="PauseOverlay/PausePanel/VBoxPause" unique_id=1003760156]
 layout_mode = 2
-text = "Menu Principal"
+text = "HUD_MENU"

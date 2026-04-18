@@ -62,10 +62,10 @@ func _ready() -> void:
 
 func update_turn_label(turn: int) -> void:
 	if turn == 1:  # WHITE
-		turn_label.text = "⬜  VEZ DAS BRANCAS"
+		turn_label.text = tr("HUD_WHITE_TURN")
 		turn_label.add_theme_color_override("font_color", Color(0.9, 0.9, 1.0))
 	else:          # BLACK
-		turn_label.text = "⬛  VEZ DAS PRETAS"
+		turn_label.text = tr("HUD_BLACK_TURN")
 		turn_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.8))
 
 
@@ -102,11 +102,11 @@ func show_game_over(result: String, moves: int, duration: int) -> void:
 
 	# ── Texto e cor do título ─────────────────────────────────────────────
 	match result:
-		"win":   result_label.text = "VITÓRIA!"
-		"loss":  result_label.text = "DERROTA"
-		"draw":  result_label.text = "EMPATE"
-		"white": result_label.text = "BRANCAS VENCEM!"
-		"black": result_label.text = "PRETAS VENCEM!"
+		"win":   result_label.text = tr("HUD_VICTORY")
+		"loss":  result_label.text = tr("HUD_DEFEAT")
+		"draw":  result_label.text = tr("HUD_DRAW")
+		"white": result_label.text = tr("HUD_WHITE_WINS")
+		"black": result_label.text = tr("HUD_BLACK_WINS")
 
 	match result:
 		"win":            result_label.add_theme_color_override("font_color", Color(0.4, 1.0, 0.5))
@@ -116,8 +116,7 @@ func show_game_over(result: String, moves: int, duration: int) -> void:
 
 	# ── Stats (lances + duração) ──────────────────────────────────────────
 	if moves > 0:
-		var dur_str := "%dm%02ds" % [duration / 60, duration % 60]
-		stats_label.text = "%d lances  ·  %s" % [moves, dur_str]
+		stats_label.text = tr("HUD_MOVES_FMT") % [moves, duration / 60, duration % 60]
 	else:
 		stats_label.text = ""
 

@@ -6,10 +6,11 @@ extends Node2D
 const SQUARE_SIZE = 80
 const C = preload("res://scripts/engine/constants.gd")
 
-const SquareScene      = preload("res://scenes/board/square.tscn")
-const PieceScene       = preload("res://scenes/board/piece.tscn")
-const ExplosionScene   = preload("res://scenes/fx/capture_explosion.tscn")
-const BackgroundScript = preload("res://scenes/fx/background.gd")
+const SquareScene       = preload("res://scenes/board/square.tscn")
+const PieceScene        = preload("res://scenes/board/piece.tscn")
+const ExplosionScene    = preload("res://scenes/fx/capture_explosion.tscn")
+const BackgroundScript  = preload("res://scenes/fx/background.gd")
+const PromotionDialogScript = preload("res://scenes/ui/promotion_dialog.gd")
 
 # Nomes dos power-ups para exibição
 const POWERUP_LABELS = {
@@ -35,6 +36,8 @@ var _highlighted: Array      = []
 var _piece_nodes: Dictionary = {}
 var _tag_indicators: Dictionary  = {}   # Vector2i → Label
 var _marker_nodes:   Dictionary  = {}   # Vector2i → Node2D (rescue/powerup)
+var _tooltip:        Label       = null
+var _promotion_dialog: CanvasLayer = null
 
 
 func _ready() -> void:
@@ -42,6 +45,8 @@ func _ready() -> void:
 	$NebulaBackground.visible = false
 	_setup_background()
 	_build_board()
+	_create_tooltip()
+	_create_promotion_dialog()
 
 	galaxy.move_made.connect(_on_move_made)
 	galaxy.game_over.connect(_on_game_over)
@@ -87,6 +92,8 @@ func _build_board() -> void:
 			squares_node.add_child(sq)
 			sq.setup(r, c)
 			sq.clicked.connect(_on_square_clicked)
+			sq.long_pressed.connect(_on_square_long_pressed)
+			sq.long_press_released.connect(_on_square_long_press_released)
 
 
 # ── Sync de peças ──────────────────────────────────────────────────────────────
@@ -257,10 +264,16 @@ func _execute_move(from: Vector2i, to: Vector2i) -> void:
 	var promotion = C.QUEEN
 	var piece_at  = galaxy._state.board[from.x][from.y]
 	if abs(piece_at) == C.PAWN:
-		var promo_row = C.WHITE_PROMOTION_ROW if galaxy.player_color == C.WHITE else C.BLACK_PROMOTION_ROW
+		var piece_color = C.WHITE if piece_at > 0 else C.BLACK
+		var promo_row = C.WHITE_PROMOTION_ROW if piece_color == C.WHITE else C.BLACK_PROMOTION_ROW
 		if to.x == promo_row:
-			promotion = C.QUEEN
+			promotion = await _promotion_dialog.ask()
 	galaxy.player_move(from, to, promotion)
+
+
+func _create_promotion_dialog() -> void:
+	_promotion_dialog = PromotionDialogScript.new()
+	add_child(_promotion_dialog)
 
 
 # ── Callbacks de sinais ────────────────────────────────────────────────────────
@@ -466,3 +479,41 @@ func _is_highlighted(pos: Vector2i) -> bool:
 
 func _get_square(row: int, col: int) -> Node2D:
 	return squares_node.get_child(row * 8 + col)
+
+
+func _create_tooltip() -> void:
+	_tooltip = Label.new()
+	_tooltip.add_theme_color_override("font_color", Color("#00E5FF"))
+	_tooltip.add_theme_color_override("font_outline_color", Color("#0A0F2C"))
+	_tooltip.add_theme_constant_override("outline_size", 6)
+	_tooltip.add_theme_font_size_override("font_size", 22)
+	_tooltip.visible = false
+	_tooltip.z_index = 100
+	add_child(_tooltip)
+
+
+func _on_square_long_pressed(row: int, col: int) -> void:
+	if galaxy._state == null:
+		return
+	var piece: int = galaxy._state.board[row][col]
+	if piece == C.EMPTY:
+		return
+	_show_piece_tooltip(row, col, C.get_piece_name(piece))
+
+
+func _on_square_long_press_released(_row: int, _col: int) -> void:
+	if _tooltip:
+		_tooltip.visible = false
+
+
+func _show_piece_tooltip(row: int, col: int, piece_name: String) -> void:
+	if piece_name == "":
+		return
+	_tooltip.text = piece_name
+	_tooltip.reset_size()
+	var world := pieces_node.position + _board_to_world(Vector2i(row, col))
+	_tooltip.position = Vector2(
+		world.x - _tooltip.size.x / 2.0,
+		world.y - SQUARE_SIZE / 2.0 - _tooltip.size.y - 8
+	)
+	_tooltip.visible = true

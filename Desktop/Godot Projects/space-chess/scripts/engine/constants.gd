@@ -58,3 +58,17 @@ const PIECE_VALUE = {
 	QUEEN:  900,
 	KING:   20000,
 }
+
+# Chaves de tradução para nomes de peças (exibidos no tooltip de long-press)
+const PIECE_NAME_KEYS = {
+	PAWN:   "PIECE_PAWN",
+	KNIGHT: "PIECE_KNIGHT",
+	BISHOP: "PIECE_BISHOP",
+	ROOK:   "PIECE_ROOK",
+	QUEEN:  "PIECE_QUEEN",
+	KING:   "PIECE_KING",
+}
+
+static func get_piece_name(piece: int) -> String:
+	var key: String = PIECE_NAME_KEYS.get(abs(piece), "")
+	return TranslationServer.translate(key) if key != "" else ""
